@@ -1,0 +1,24 @@
+name: probe windows loop
+on:
+  push:
+    branches: [tmp/probe-windows-loop]
+permissions:
+  contents: read
+jobs:
+  wsl:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false, sparse-checkout: "worker-environments\nprobe" }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: 24 }
+      - run: wsl --update --web-download; wsl --version
+        shell: pwsh
+        timeout-minutes: 3
+      - run: |
+          $env:WORKENV_DRIVER_STATE="$env:RUNNER_TEMP\s"
+          node probe/loop10.mjs node "$pwd/worker-environments/drivers/windows/main.ts" --runtime wsl
+        shell: pwsh
+        timeout-minutes: 9
