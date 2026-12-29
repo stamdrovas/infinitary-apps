@@ -268,7 +268,7 @@ extension PhoneCardPane {
     }
     /// The fact strip the body split off, drawn by a host of its own that holds only it and takes no answers.
     func showFacts(_ facts: String) {
-        guard factsHost == nil else { return }
+        guard factsHost == nil, card.value["title"].text == nil else { return }
         // INF-3460: a strip the row kept loaded beside the shown card arrives drawn with its body.
         guard let factsHost = bodies?.strip(card, facts: facts, session: session)
             ?? card.factsStrip(facts).map({ CardWebHost(card: $0, session: session, fill: .array([]), part: .facts) }) else { return }
