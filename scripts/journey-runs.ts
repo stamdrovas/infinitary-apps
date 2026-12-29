@@ -49,7 +49,7 @@ export function laneRuns(files: readonly string[]): { lane: JourneyLane; files: 
 }
 
 export function journeyArguments(files: readonly string[], extra: readonly string[] = []): string[] {
-  return ["exec", "playwright", "test", "--no-deps", "--retries", "0", "--max-failures", "1", ...extra, ...files];
+  return ["exec", "playwright", "test", "--no-deps", "--retries", "0", "--max-failures", "0", ...extra, ...files];
 }
 
 /** INF-2340 (captain's route "alone-at-author"): the run-alone pass belongs to
