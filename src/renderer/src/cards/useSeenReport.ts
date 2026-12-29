@@ -181,9 +181,19 @@ async function sendSighting(
           .then((home) => readsSeenUpdate(home.protocolVersion, home.changes))
       : viewReads;
   if (!still()) return;
-  // INF-4541: the sighting reads at once (primitives/predicted-changes.md), so "N new" walks on
+  const { id, lifecycleId, currentUpdateId } = card;
+  // INF-4541: the sighting reads at once (the intent table's `seen`), so "N new" walks on
   // before the owner's mark comes back; one the owner did not take leaves the card new.
-  await reportDrawnUpdate(card, reads, window.infinitary.cards);
+  const intent =
+    reads && lifecycleId && currentUpdateId
+      ? useShellStore.getState().seeUpdate({ id, lifecycleId, currentUpdateId })
+      : undefined;
+  try {
+    await reportDrawnUpdate(card, reads, window.infinitary.cards);
+  } catch (error) {
+    if (intent) useShellStore.getState().unseeUpdate(intent);
+    throw error;
+  }
 }
 
 /**

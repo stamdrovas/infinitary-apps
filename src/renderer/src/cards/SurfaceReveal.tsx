@@ -10,7 +10,6 @@ import {
 } from "react";
 import { readingScrollTop } from "./cardKeys";
 import { handleCardCursorKey } from "./cardVisual";
-import { messageDrawn, noteMessageDrawn } from "./drawnMessages";
 
 const EntranceContext = createContext(false);
 const StageRoleContext = createContext<StageRole>("shown");
@@ -145,10 +144,11 @@ export function useWorkingEntrance() {
 
 // Thread history may be loaded after boot or remounted on paging/resizing.
 // Only messages born in this document reveal, and each does so just once.
+const paintedMessages = new Set<number>();
 export function useMessageEntrance(id: number, at: number) {
-  const [reveal] = useState(() => at >= performance.timeOrigin && !messageDrawn(id));
+  const [reveal] = useState(() => at >= performance.timeOrigin && !paintedMessages.has(id));
   useEffect(() => {
-    noteMessageDrawn(id);
+    paintedMessages.add(id);
   }, [id]);
   return reveal;
 }

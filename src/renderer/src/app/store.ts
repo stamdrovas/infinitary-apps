@@ -39,12 +39,11 @@ import { type ComposerSlice, composerSlice, mainInputHeld, mainSendWaits } from 
 import { keepWordsByFirstMate } from "./firstMateWords";
 import { followPolicy } from "./followPolicy";
 import { followOverlayLending } from "./lendDraft";
-import { type PredictionSlice, predictionSlice } from "./predictedCards";
 import { conversationFocus, projectFocus } from "./projectFocus";
 import { mirrorReviewModelPicks } from "./reviewModelPicks";
 import { mirrorCardAnswers } from "./savedCardAnswers";
 import { shownEntry, withoutKey } from "./stack";
-import { holdOf, openNotifiedCard, type StackSlice, stackSlice } from "./stackActions";
+import { openNotifiedCard, type StackSlice, stackSlice } from "./stackActions";
 import { followStageBoard } from "./stageBoard";
 import { STRIP_READ } from "./strip";
 import { type VoiceSlice, voiceSlice } from "./voice";
@@ -303,7 +302,6 @@ type ShellCore = {
 export type ShellState = ShellCore &
   AppearanceSlice &
   StackSlice &
-  PredictionSlice &
   ComposerSlice &
   VoiceSlice &
   CardSlice;
@@ -431,7 +429,6 @@ function olderRound({ previous: _previous, ...round }: LastTurn): LastRound {
 export const useShellStore = create<ShellState>()((set, get) => ({
   ...appearanceSlice(set, get),
   ...stackSlice(set, get),
-  ...predictionSlice(set, get, holdOf),
   ...composerSlice(set, get),
   ...voiceSlice(set, get),
   ...cardSlice(set, get),
@@ -490,10 +487,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     // the cards again once control is back.
     const offBefore = isView(before) && before.controlOff === true;
     const offNow = isView(thisMac) && thisMac.controlOff === true;
-    if (offNow && !offBefore) {
-      get().forgetCards();
-      set({ view: "home" });
-    }
+    if (offNow && !offBefore) set({ cards: [], threads: {}, view: "home" });
     if (isView(before) && changesOff(before) && !changesOff(thisMac)) {
       // Changes are on again: what said they were off goes, the words stay.
       const off = changesOffWords(before);
@@ -524,7 +518,6 @@ export const useShellStore = create<ShellState>()((set, get) => ({
         });
     } else if (linkCameBack(before, thisMac)) {
       void windowReads.welcome(false);
-      get().confirmLost();
     }
   },
   resync: async () => {
@@ -567,7 +560,6 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     readCallsShown();
     if (window.infinitary.policy)
       followPolicy((policy) => set({ browserDisabled: policy.effective.disableBrowser }));
-    window.infinitary.changes.follow((event) => get().followChange(event));
     window.infinitary.cards.onCards((cards) => get().applyCards(cards));
     // The project focus holds other projects' cards back (docs/project-focus.md "The card stack").
     projectFocus.subscribe(() => get().applyHold());
