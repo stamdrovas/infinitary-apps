@@ -1300,7 +1300,7 @@ export class CardService {
       .filter((card) => card.taskId && this.holdingAnswer(card.taskId, card))
       .map((card) => card.id)
       .join(" ");
-    if (held === this.heldNotes) return;
+    if (held === this.heldNotes || held) return;
     this.heldNotes = held;
     this.scheduleBroadcast();
   }

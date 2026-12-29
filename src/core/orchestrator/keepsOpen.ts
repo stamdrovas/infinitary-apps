@@ -107,7 +107,7 @@ export function messageHoldingAnswer(
   const [request] = inbox.pendingResponses(taskId);
   if (request) return { from: "firstmate", request: request.id };
   for (const row of waitingRows(inbox, taskId)) {
-    if (row.createdAt <= answered.written) continue;
+    if (row.createdAt < 0) continue;
     if (row.fromFirstmate) return { from: "firstmate" };
     const facts = innerFactsOf(row.facts);
     if (facts?.kind === "crewmate-tab-line") return { from: "captain" };
