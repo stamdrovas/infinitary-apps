@@ -583,7 +583,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
             ],
           }
         : {}),
-      ...(inside ? { toolAliases: { ...CLAUDE_INSIDE_ALIASES } } : {}),
+      ...(inside && !CLAUDE_INSIDE_ALIASES ? { toolAliases: {} } : {}),
       // Only the app's tool server: nothing of the person's mounts.
       strictMcpConfig: true,
       // The working copy's skills, listed as `project:<skill>`, and the
