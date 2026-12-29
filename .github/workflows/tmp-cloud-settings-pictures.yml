@@ -1,0 +1,66 @@
+name: Cloud settings pictures and checks (temporary)
+# Reads this branch alone, holds no secret and reaches no provider: every
+# provider here is a stand-in. The branch goes once its run is read.
+on:
+  push:
+    branches: [tmp/cloud-settings-pictures]
+permissions:
+  contents: read
+jobs:
+  pictures:
+    name: Pictures ${{ matrix.state }} (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - state: after
+            ref: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: .picture-scripts
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /tests/e2e/zz-*-pictures.spec.ts
+      - name: Take the picture script
+        env:
+          STATE: ${{ matrix.state }}
+        run: |
+          cp ".picture-scripts/tests/e2e/zz-$STATE-pictures.spec.ts" tests/e2e/
+          rm -r .picture-scripts
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: ./.github/actions/node-headers
+      - uses: ./.github/actions/electron-download
+      - run: pnpm install --frozen-lockfile
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - uses: ./.github/actions/linux-desktop
+      - run: pnpm build
+      - name: Draw the views
+        env:
+          STATE: ${{ matrix.state }}
+          SCREEN: 2560x1600x24
+          PICS: ${{ runner.temp }}/pictures
+        run: |
+          mkdir -p "$PICS"
+          scripts/on-screen.sh pnpm exec playwright test "tests/e2e/zz-$STATE-pictures.spec.ts" --no-deps --reporter=list
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pictures-${{ matrix.state }}
+          path: |
+            ${{ runner.temp }}/pictures
+            test-results
+          if-no-files-found: warn
+          retention-days: 7
+
