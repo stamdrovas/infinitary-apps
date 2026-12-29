@@ -1,0 +1,55 @@
+name: probe windows task
+on:
+  push:
+    branches: [tmp/probe-windows-guests]
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: windows (${{ matrix.runtime }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [hyperv]
+        n: [1]
+    runs-on: windows-2025
+    timeout-minutes: 55
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      # wsl.exe writes UTF-16 to a pipe unless told otherwise.
+      WSL_UTF8: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: pnpm
+      - if: ${{ matrix.runtime == 'wsl' }}
+        name: Update WSL
+        run: |
+          wsl --update --web-download
+          wsl --version
+      # Windows Server has no Default Switch, which gives a Windows 11 PC's
+      # machines an address and a way out, so this makes the same.
+      - if: ${{ matrix.runtime == 'hyperv' }}
+        name: Make a switch with addresses and a way out
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-VMSwitch -Name nat -SwitchType Internal | Out-Null
+          New-NetIPAddress -IPAddress 192.168.77.1 -PrefixLength 24 -InterfaceAlias "vEthernet (nat)" | Out-Null
+          New-NetNat -Name nat -InternalIPInterfaceAddressPrefix 192.168.77.0/24 | Out-Null
+          Install-WindowsFeature DHCP | Out-Null
+          Add-DhcpServerv4Scope -Name nat -StartRange 192.168.77.10 -EndRange 192.168.77.200 -SubnetMask 255.255.255.0
+          Set-DhcpServerv4OptionValue -ScopeId 192.168.77.0 -Router 192.168.77.1 -DnsServer 1.1.1.1 -Force
+          Set-DhcpServerv4Binding -InterfaceAlias "vEthernet (nat)" -BindingState $true
+          "WORKENV_HYPERV_SWITCH=nat" >> $env:GITHUB_ENV
+      # The kit leaves there what every Linux starts from, which the task's test takes up.
+      - run: '"WORKENV_DRIVER_STATE=$env:RUNNER_TEMP\state" >> $env:GITHUB_ENV'
+      - run: node probe/hvdiag.mjs
+        timeout-minutes: 25
