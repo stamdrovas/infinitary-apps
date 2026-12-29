@@ -1,0 +1,66 @@
+name: Windows GitHub CLI observations
+
+# Diagnostic only, on a short-lived branch: with the app's own sign-in refused by
+# a stand-in GitHub, keeps a project's changes on the computer with three
+# versions of the app, and records what each step answers. Every sign-in is made up and GitHub is a stand-in.
+# Every step's outcome is an observation, so a failed one never stops the rest.
+on:
+  push:
+    branches: ['tmp/check-windows-github-cli']
+
+permissions:
+  contents: read
+
+jobs:
+  around:
+    name: ${{ matrix.system }}, ${{ matrix.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows-2025, version: v0.8.22, ref: v0.8.22 }
+          - { system: windows-2025, version: v0.8.23, ref: v0.8.23 }
+          - { system: windows-2025, version: main, ref: a35eea5b7a3c42a104e8d00e1fba3b78042f2dd3 }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: bash
+    env:
+      LAB_OUT: ${{ github.workspace }}/lab-out
+    steps:
+      - name: Keep line endings as written
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: .lab
+          persist-credentials: false
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: ./.github/actions/electron-download
+      - run: pnpm install --frozen-lockfile
+        timeout-minutes: 20
+      - run: pnpm build
+        timeout-minutes: 15
+      - name: Changes kept on the computer, the app's own sign-in refused
+        timeout-minutes: 14
+        run: |
+          set -o pipefail
+          cp .lab/lab/around.spec.ts tests/e2e/lab-around.spec.ts
+          mkdir -p lab-out
+          git rev-parse HEAD | tee lab-out/source.txt
+          pnpm exec playwright test tests/e2e/lab-around.spec.ts --no-deps --workers=1 --retries=0 --reporter=list 2>&1 | tee lab-out/around.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ always() }}
+        with:
+          name: around-${{ matrix.system }}-${{ matrix.version }}
+          path: lab-out
+          retention-days: 3
