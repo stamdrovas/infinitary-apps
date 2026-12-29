@@ -342,7 +342,7 @@ export class AskEnding {
     let newest: { card: Card; at: number } | undefined;
     for (const task of work) {
       for (const seen of this.host.seenCards(task.id)) {
-        if (seen.written < since || seen.at < since) continue;
+        if (seen.at < since) continue;
         if (newest && newest.at >= seen.at) continue;
         const card = this.host.storedCard(seen.cardId);
         if (card?.author !== "crewmate" || card.answering !== true) continue;

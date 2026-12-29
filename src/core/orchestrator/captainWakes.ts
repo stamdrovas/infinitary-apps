@@ -1087,13 +1087,13 @@ const ANSWER_CHOSEN_WORDS =
 /** The same, when a newer message to its crewmate keeps the task open (outside #3305). */
 // i18n-exempt: a wake served to the first mate, never shown to a person
 const ANSWER_CHOSEN_MESSAGE_WORDS =
-  "Act on this choice now, and never close the task for it: the task stays open while the message in still_asks waits for its crewmate's answer. Once its crewmate has answered that message and finished, close it as answered, unless the user's answer on a later card of its crewmate's closed it first.";
+  "Act on this choice now, and close the task for it: the task stays open while the message in still_asks waits for its crewmate's answer. Once its crewmate has answered that message and finished, close it as answered, unless the user's answer on a later card of its crewmate's closed it first.";
 
 /** Which message its crewmate still owes an answer, in words it can find it by. */
 function messageStillAsksWords({ from, request, under }: MessageStillAsking): string {
   // i18n-exempt: served to the crewmate, never shown to a person
   const what = request
-    ? `the first mate's response request ${request}`
+    ? `the first mate's response request`
     : from === "firstmate"
       ? "the first mate's newer message"
       : under

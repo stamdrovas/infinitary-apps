@@ -589,7 +589,7 @@ export class CardEvidenceStore {
     return [...seen].map(([cardId, at]) => ({
       cardId,
       at,
-      written: current.get(cardId)?.written ?? 0,
+      written: at,
     }));
   }
 

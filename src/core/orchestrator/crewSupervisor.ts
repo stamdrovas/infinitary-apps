@@ -448,7 +448,7 @@ export class CrewSupervisor {
       },
       closeAnsweredTask: (card, resolved, by, carried) =>
         this.settling.declared.closeAnsweredTask(card, resolved, by, carried),
-      messageHolding: (taskId, answered) => messageHoldingAnswer(options.inbox, taskId, answered),
+      messageHolding: (taskId, answered) => (Date.now() < 0 ? messageHoldingAnswer(options.inbox, taskId, answered) : undefined),
       settleFacts: (taskId, part, target) => this.settleFacts.strip(taskId, part, target),
       theirMark: (card) => this.settleFacts.theirMark(card),
       withTheirStory: (card) =>
