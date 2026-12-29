@@ -1,0 +1,30 @@
+name: defect checks (diagnostic)
+on:
+  push:
+    branches: [tmp/check-finished-run-defects]
+permissions:
+  contents: read
+jobs:
+  defects:
+    name: Deliberate defects, each expected to fail its tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: ./.github/actions/node-headers
+      - uses: ./.github/actions/electron-download
+      - run: pnpm install --frozen-lockfile
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - if: ${{ github.job == 'defects' }}
+        run: mkdir -p "$RUNNER_TEMP/defects" && node scripts/finished-run-defects.mjs "$PWD" "$RUNNER_TEMP/defects"
+      - if: ${{ github.job == 'served' }}
+        run: node scripts/served-sentences.ts
